@@ -1,28 +1,28 @@
-from controller.animalRaceGame import *
+import time
+import tkinter
 import turtle
 
-def is_close(animal, food):
-    """True if the animal is on the food (within 10 pixels on both axes)."""
-    return (abs(animal.get_position()[0] - food.get_position()[0]) < 10
-            and abs(animal.get_position()[1] - food.get_position()[1]) < 10)
+from controller.animalRaceGame import AnimalRaceGame
+from models.foodClass import Banana, Bone, Lettuce, Chick
 
-def initialize():
-    # Register shapes
-    turtle.register_shape("images/dog.gif")
-    turtle.register_shape("images/monkey.gif")
-    turtle.register_shape("images/fox.gif")
-    turtle.register_shape("images/banana.gif")
-    turtle.register_shape("images/bone.gif")
-    turtle.register_shape("images/lettuce.gif")
-    turtle.register_shape("images/chick.gif")
+FRAME_DELAY = 0.01  # seconds between two images of the animation
 
+
+def run_race():
     game = AnimalRaceGame()
+    track = game.track
+
+    # Draw the track first (colored areas under the lines)
     # light green = singe, light blue = tortue, light coral = renard, burlywood = chien
-    game.track.create_random_areas(6, ["light green", "light blue", "light coral", "burlywood"])
+    track.create_random_areas(6, ["light green", "light blue", "light coral", "burlywood"])
+    track.draw_lanes()
+    track.draw_vertical_line(track.start_x, "gray")
+    track.draw_vertical_line(game.finish_line, "black")
+
+    # Then the animals and the food (drawn on top of the track)
     monkey, dog, turtle_racer, fox = game.create_animals()
     foods = game.create_food_items(6)
-
-    game.track.draw_lanes()
+    track.screen.update()
 
     # Which animal eats which food
     eaters = [
@@ -35,18 +35,18 @@ def initialize():
 
     while all(racer.get_position()[0] < game.finish_line for racer in racers):
         for racer in racers:
-            racer.move(game.track)
-
-        print(monkey.speed, "   ", dog.speed, "   ", turtle_racer.speed, "   ", fox.speed)
-        print(monkey.last_color, "   ", dog.last_color, "   ", turtle_racer.last_color, "   ", fox.last_color)
+            racer.move(track)
 
         for food in foods[:]:
             for animal, food_type in eaters:
-                if isinstance(food, food_type) and is_close(animal, food):
+                if isinstance(food, food_type) and animal.has_reached(food):
                     animal.double_speed()
                     food.hide()
                     foods.remove(food)
                     break
+
+        track.screen.update()
+        time.sleep(FRAME_DELAY)
 
     winners = []
     if monkey.get_position()[0] >= game.finish_line:
@@ -63,14 +63,24 @@ def initialize():
     else:
         display_text = f"The winner is: {winners[0]}"
 
-    # Display the winner in the window
+    # Display the winner in the window (above the track)
     winner_turtle = turtle.Turtle()
     winner_turtle.penup()
     winner_turtle.hideturtle()
-    winner_turtle.goto(0, 0)
-    winner_turtle.write(display_text, align="center", font=("Arial", 24, "normal"))
+    winner_turtle.goto(0, track.height / 2 + 10)
+    winner_turtle.write(display_text, align="center", font=("Arial", 20, "bold"))
+    track.screen.update()
 
-    turtle.done()
+    return winners
+
+
+def main():
+    try:
+        run_race()
+        turtle.done()  # keep the window open until the user closes it
+    except (turtle.Terminator, tkinter.TclError):
+        pass  # the window was closed during the race: just quit quietly
+
 
 if __name__ == "__main__":
-    initialize()
+    main()

@@ -1,43 +1,46 @@
-#Import all the files, be careful here there will be a lot of errors
-from models.animalClass import Monkey
-from models.animalClass import Dog
-from models.animalClass import TurtleRacer
-from models.animalClass import Fox
-from models.foodClass import Lettuce
-from models.foodClass import Banana
-from models.foodClass import Bone
-from models.foodClass import Chick
-from models.raceTrackClass import RaceTrack
 import random
+
+from models.animalClass import Monkey, Dog, TurtleRacer, Fox
+from models.foodClass import Banana, Bone, Lettuce, Chick
+from models.raceTrackClass import RaceTrack
+from models.assets import register_images
 
 
 class AnimalRaceGame:
+    # Lane order: lane i holds LINEUP[i] animal, and its favorite food.
+    LINEUP = [
+        (Monkey, Banana),
+        (Dog, Bone),
+        (TurtleRacer, Lettuce),
+        (Fox, Chick),
+    ]
+
     def __init__(self):
-        self.track = RaceTrack(1000, 300, 4)  # 4 lanes: monkey, dog, turtle, fox
-        self.finish_line = 450
+        self.track = RaceTrack(1000, 300, len(self.LINEUP))  # 4 lanes: monkey, dog, turtle, fox
+        register_images(self.track.screen)  # Must be done before creating any animal or food.
+        self.finish_line = self.track.finish_x
 
     def create_animals(self):
         # Each animal starts in the center of its own lane.
         lanes = self.track.lane_ys
-        monkey = Monkey((-450, lanes[0]))
-        dog = Dog((-450, lanes[1]))
-        turtle_racer = TurtleRacer((-450, lanes[2]))
-        fox = Fox((-450, lanes[3]))
-
-        return monkey, dog, turtle_racer, fox
+        return tuple(animal_class((self.track.start_x, lanes[i]))
+                     for i, (animal_class, _) in enumerate(self.LINEUP))
 
     def create_food_items(self, num_items):
-        starting_line = -(self.track.width // 2) + 50
-        finish_line = (self.track.width // 2) - 50
-        food_classes = [Bone, Lettuce, Banana, Chick]
+        # Foods stay away from the start and finish lines.
+        min_x = self.track.start_x + 50
+        max_x = self.track.finish_x - 50
         lanes = self.track.lane_ys
+        food_classes = [food_class for _, food_class in self.LINEUP]
 
-        def random_position():
-            return (random.randint(starting_line, finish_line), random.choice(lanes))
+        def make(food_class):
+            # A food is always put in the lane of the animal that eats it.
+            lane = lanes[food_classes.index(food_class)]
+            return food_class((random.randint(min_x, max_x), lane))
 
         # One food of each type is guaranteed, the rest is random.
-        foods = [food_class(random_position()) for food_class in food_classes]
+        foods = [make(food_class) for food_class in food_classes]
         extra = max(0, num_items - len(food_classes))
-        foods += [random.choice(food_classes)(random_position()) for _ in range(extra)]
+        foods += [make(random.choice(food_classes)) for _ in range(extra)]
 
         return foods

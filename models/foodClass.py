@@ -1,5 +1,7 @@
 import turtle
-import random
+
+from models.assets import image
+
 
 class Food:
     def __init__(self, color, shape, position):
@@ -16,18 +18,22 @@ class Food:
     def hide(self):
         self.food.hideturtle()
 
+
 class Bone(Food):
     def __init__(self, position):
-        super().__init__("brown", "images/bone.gif", position)
+        super().__init__("brown", image("bone.gif"), position)
+
 
 class Lettuce(Food):
     def __init__(self, position):
-        super().__init__("purple", "images/lettuce.gif", position)
+        super().__init__("purple", image("lettuce.gif"), position)
+
 
 class Banana(Food):
     def __init__(self, position):
-        super().__init__("orange", "images/banana.gif", position)
+        super().__init__("orange", image("banana.gif"), position)
+
 
 class Chick(Food):
     def __init__(self, position):
-        super().__init__("red", "images/chick.gif", position)
+        super().__init__("red", image("chick.gif"), position)
